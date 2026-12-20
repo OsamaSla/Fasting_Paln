@@ -1,9 +1,11 @@
 import { Tabs } from 'expo-router';
 import { Text } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../../context/AppContext';
 
 export default function TabLayout() {
   const { theme, t } = useApp();
+  const insets = useSafeAreaInsets();
 
   return (
     <Tabs
@@ -11,7 +13,7 @@ export default function TabLayout() {
         tabBarActiveTintColor: theme.primary,
         tabBarInactiveTintColor: theme.muted,
         // 5 tabs must fit ~411dp wide Galaxy S26 and narrower phones without wrapping labels.
-        tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
+        tabBarLabelStyle: { fontSize: 11, lineHeight: 16, fontWeight: '600' },
         tabBarItemStyle: { paddingHorizontal: 2 },
         tabBarAllowFontScaling: false,
         // Keep the tab bar from covering focused inputs when the keyboard opens on tall phones.
@@ -19,7 +21,10 @@ export default function TabLayout() {
         tabBarStyle: {
           backgroundColor: theme.surface,
           borderTopColor: theme.border,
-          // Height and bottom gesture-bar inset come from React Navigation's safe-area defaults.
+          // The default 49dp bar leaves only ~10dp for the label after the 28dp icon
+          // and paddings, clipping Arabic/Hebrew glyphs. Reserve a full 16dp line plus
+          // breathing room; BottomTabBar still adds the gesture-bar inset via paddingBottom.
+          height: 62 + insets.bottom,
           elevation: 0,
         },
         headerStyle: { backgroundColor: theme.background },

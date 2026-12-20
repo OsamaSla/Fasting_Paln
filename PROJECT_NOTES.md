@@ -1,5 +1,5 @@
 # PROJECT NOTES — Daywell
-Last verified: 2026-12-20, commit 96b5903 (main)
+Last verified: 2026-12-20, commit 1949461 (main)
 
 ## 1. What this is (product, users, live URLs, repo, external services)
 - Local-first intermittent fasting tracker MVP, branded Daywell (Android-first).
@@ -99,5 +99,5 @@ Last verified: 2026-12-20, commit 96b5903 (main)
 - On a real Android device/build, verify status-bar/camera cutout and gesture-bar insets, keyboard behavior, notification permissions, background timer restore, and native storage.
 
 ## Current milestone
-- Complete: timer domain, 9 plans (12:12, 14:10, 16:8, 18:6, 20:4, OMAD, 24h, 5:2, custom), Joker Day UI + streak bridge, platform persistence, provider, timer UI, reminders, water/weight check-ins, body measurements + SVG progress chart, fast history edit/delete, onboarding, settings, paywall placeholder, JSON backup + CSV export, meal/calorie logging, recipes, tri-language i18n, Samsung S26 / edge-to-edge safe-area + tab-bar tuning, Android build metadata, README.
+- Complete: timer domain, 9 plans (12:12, 14:10, 16:8, 18:6, 20:4, OMAD, 24h, 5:2, custom), Joker Day UI + streak bridge, platform persistence, provider, timer UI, reminders, water/weight check-ins, body measurements + SVG progress chart, fast history edit/delete, onboarding, settings, paywall placeholder, JSON backup + CSV export, meal/calorie logging, recipes, tri-language i18n, Samsung S26 / edge-to-edge safe-area + tab-bar tuning, Android build metadata, README, Firebase Auth account gating with per-user Firestore data, and a one-off "Special occasion" fast with custom start/end times.
 - Last verified: typecheck/lint/tests passed (15 tests); static `expo export --platform web` passed (root and with `EXPO_BASE_URL=/Fasting_Paln`); expo-doctor 20/20; browser layout verified at 411x891 and 360x740 in English and Arabic; pushed to GitHub `main`; Firebase Hosting root build live at `https://daywell-fasting.web.app`; GitHub Pages Actions workflow (run 50656228610 on `b2a68b6`) succeeded and the live app at `https://osamasla.github.io/Fasting_Paln/` hydrates with no failed assets, all route URLs return 200, and onboarding → Today → History client navigation works under the `/Fasting_Paln/` base path. Tab label fix (`74a576a`) passed typecheck/lint, rendered full Arabic tab labels at 412x891 and 360x780 locally and on the live GitHub Pages site (Actions run on `74a576a` succeeded).

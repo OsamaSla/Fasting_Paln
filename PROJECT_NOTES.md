@@ -4,7 +4,9 @@ Last verified: 2026-12-20, commit 7ad5f26 (main)
 ## 1. What this is (product, users, live URLs, repo, external services)
 - Local-first intermittent fasting tracker MVP, branded Daywell (Android-first).
 - GitHub repo: `https://github.com/OsamaSla/Fasting_Paln` (public, branch `main`; git user configured as `OsamaSla <osama.sla@gmail.com>`).
-- Live web app: `https://daywell-fasting.web.app` on Firebase Hosting (project `daywell-fasting`, created 2026-12-20, Spark plan, no Functions).
+- Live Firebase web app: `https://daywell-fasting.web.app` on Firebase Hosting (project `daywell-fasting`, created 2026-12-20, Spark plan, no Functions; root-hosted build).
+- Live GitHub Pages app: `https://osamasla.github.io/Fasting_Paln/` (project site under `/Fasting_Paln/`, deployed by `.github/workflows/deploy-pages.yml`; Pages `build_type` set to `workflow`).
+- Repo is public (required for GitHub Pages on the Free plan unless the account has Pro); no APK/AAB has been built or published.
 - Entitlement and cloud-sync seams are still planned interfaces only.
 - Product identity is Daywell; generated BodyFast metadata was removed from `app.json`, package metadata, and the lockfile.
 - BodyFast Play reference: `https://play.google.com/store/apps/details?id=com.bodyfast` (BodyFast GmbH). Used as behavior/visual reference only; no BodyFast code or assets copied.
@@ -16,6 +18,8 @@ Last verified: 2026-12-20, commit 7ad5f26 (main)
 - `react-native-svg 15.16.0` draws the timer ring and the body-progress chart.
 - `web.output: "static"` in `app.json` (changed from `"server"` for Firebase Hosting); `expo export --platform web` writes per-route HTML (`index.html`, `history.html`, `plans.html`, `nutrition.html`, `settings.html`, `onboarding.html`, `modal.html`, `+not-found.html`, etc.) plus `_expo/static/...` to `dist/`.
 - `firebase.json`: hosting `public: "dist"`, `cleanUrls: true`, long-lived cache headers for static assets; `.firebaserc` default project `daywell-fasting`; `.firebase/` is gitignored.
+- `app.config.ts`: wraps `app.json` and sets `experiments.baseUrl` from `EXPO_BASE_URL` only when that env var is set. GitHub Pages workflow sets `/Fasting_Paln`; Firebase/local leave it unset (root). Requires `as ExpoConfig` cast because `ConfigContext.config` types `name` as optional.
+- `.github/workflows/deploy-pages.yml`: on push to `main` / manual dispatch, Node 24 + `npm ci`, `npx expo export --platform web` with `EXPO_BASE_URL=/Fasting_Paln`, copies `dist/+not-found.html` to `dist/404.html`, uploads `dist` and deploys via `actions/configure-pages@v6`, `actions/upload-pages-artifact@v5`, `actions/deploy-pages@v5` (checkout@v7, setup-node@v7).
 - `android.softwareKeyboardLayoutMode: "resize"`, `android.predictiveBackGestureEnabled: false`.
 - Android 16 / Galaxy S26 edge-to-edge is enforced by SDK 58; insets are mandatory.
 
@@ -70,6 +74,8 @@ Last verified: 2026-12-20, commit 7ad5f26 (main)
 - Firebase Hosting needs static files; `web.output: "server"` produced only `dist/client` assets + `dist/server/_expo/server/render.js` and no `index.html`, so the output was switched to `"static"`. `+html.tsx` (`useServerDocumentContext()`) works with static rendering; the exported HTML carries the CSS/JS bundle tags.
 - First `firebase deploy` to the freshly created `daywell-fasting` project failed with HTTP 403 from `serviceusage.googleapis.com` (`Caller does not have required permission... Propagation of the new permission may take a few minutes`); after ~2 minutes the same command succeeded. The new project also did not appear in `firebase projects:list` until that propagation finished.
 - `gh` CLI is not installed; git push over HTTPS works via Git Credential Manager (`credential.helper=manager`). Set `GIT_TERMINAL_PROMPT=0` to avoid interactive prompts.
+- GitHub Pages initially used legacy "Deploy from a branch" (`main` / root), which served the README as a Jekyll site (`https://osamasla.github.io/Fasting_Paln/` returned 200 with README text). Fixed by adding the Pages Actions workflow and switching Pages `build_type` to `workflow`; a project site needs `experiments.baseUrl=/Fasting_Paln` (via `EXPO_BASE_URL` in `app.config.ts`) or its `_expo` assets 404 under the subpath.
+- GitHub API with the stored GCM token (`git credential fill`; scopes include `repo, workflow`): `PUT /repos/OsamaSla/Fasting_Paln/pages` with `{"build_type":"workflow"}` switches Pages source; `GET /repos/.../pages` returns `source`, `build_type`, `status`. Do not print the token.
 
 ## 8. Known issues / cleanup candidates (do not "fix" accidentally)
 - Native Health Connect, barcode/AI food scanning, home screen widgets, and real subscriptions are placeholders/seams only.
@@ -77,7 +83,7 @@ Last verified: 2026-12-20, commit 7ad5f26 (main)
 - npm install reported moderate dependency advisories; no audit fix applied.
 - Real-device checks still pending: notification permission/delivery, background/force-quit timer restore, native SQLite persistence, clipboard import/export, keyboard/IME behavior, and actual cutout/gesture-bar insets (browser iframes show 0 insets).
 - Measurement weight input is metric kg only (no lb conversion in that form); CSV handles unit conversion.
-- No git history beyond the generated scaffold commit and the Daywell build commit; no CI workflow yet (redeploy is manual). Consider adding GitHub Actions + Firebase service-account secret if automatic deploys are wanted.
+- No git history beyond the generated scaffold commit and the Daywell build commits; GitHub Pages auto-deploys from `main` via Actions, Firebase redeploy is still manual. Consider adding GitHub Actions + Firebase service-account secret if automatic Firebase deploys are wanted.
 - `.firebaserc`/`firebase.json` contain only the public project id; never commit service-account keys or Firebase CLI tokens.
 
 ## 9. Definition of done (checks before claiming success)

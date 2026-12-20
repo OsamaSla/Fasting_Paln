@@ -63,6 +63,20 @@ firebase deploy --only hosting
 
 `firebase login` must be authenticated as an account with access to the `daywell-fasting` project. `firebase.json` serves `dist/` with `cleanUrls` so routes such as `/history` and `/plans` resolve to their static HTML files. No Cloud Functions or billing plan are needed.
 
+## GitHub Pages deploy
+
+The same static web build is also published to GitHub Pages at https://osamasla.github.io/Fasting_Paln/ by `.github/workflows/deploy-pages.yml` on every push to `main` (or manual `workflow_dispatch`). The repository's **Settings → Pages → Build and deployment → Source** must be set to **GitHub Actions**.
+
+Because a project site is served under `/Fasting_Paln/`, the workflow sets `EXPO_BASE_URL=/Fasting_Paln` before running `expo export --platform web`; `app.config.ts` turns that into `experiments.baseUrl`. For root-hosted deploys (Firebase, local preview) leave `EXPO_BASE_URL` unset.
+
+To reproduce the GitHub Pages build locally for `/Fasting_Paln`:
+
+```bash
+EXPO_BASE_URL=/Fasting_Paln npx expo export --platform web
+```
+
+Note: GitHub Pages on the GitHub Free plan requires a public repository, and the published site is public. Keep the repository public for Pages, or use Firebase Hosting (deployed locally from a private repo) if the code must stay private.
+
 ## Verification
 
 ```bash

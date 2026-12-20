@@ -1,5 +1,5 @@
 # PROJECT NOTES — Daywell
-Last verified: 2026-12-20, commit 7ad5f26 (main)
+Last verified: 2026-12-20, commit b2a68b6 (main)
 
 ## 1. What this is (product, users, live URLs, repo, external services)
 - Local-first intermittent fasting tracker MVP, branded Daywell (Android-first).
@@ -93,4 +93,4 @@ Last verified: 2026-12-20, commit 7ad5f26 (main)
 
 ## Current milestone
 - Complete: timer domain, 9 plans (12:12, 14:10, 16:8, 18:6, 20:4, OMAD, 24h, 5:2, custom), Joker Day UI + streak bridge, platform persistence, provider, timer UI, reminders, water/weight check-ins, body measurements + SVG progress chart, fast history edit/delete, onboarding, settings, paywall placeholder, JSON backup + CSV export, meal/calorie logging, recipes, tri-language i18n, Samsung S26 / edge-to-edge safe-area + tab-bar tuning, Android build metadata, README.
-- Last verified: typecheck/lint/tests passed (15 tests); static `expo export --platform web` passed; expo-doctor 20/20; browser layout verified at 411x891 and 360x740 in English and Arabic; pushed to GitHub `main` and deployed to Firebase Hosting `https://daywell-fasting.web.app` (live routes + hydration checked).
+- Last verified: typecheck/lint/tests passed (15 tests); static `expo export --platform web` passed (root and with `EXPO_BASE_URL=/Fasting_Paln`); expo-doctor 20/20; browser layout verified at 411x891 and 360x740 in English and Arabic; pushed to GitHub `main`; Firebase Hosting root build live at `https://daywell-fasting.web.app`; GitHub Pages Actions workflow (run 50656228610 on `b2a68b6`) succeeded and the live app at `https://osamasla.github.io/Fasting_Paln/` hydrates with no failed assets, all route URLs return 200, and onboarding → Today → History client navigation works under the `/Fasting_Paln/` base path.

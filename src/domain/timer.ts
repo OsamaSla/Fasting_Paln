@@ -45,3 +45,19 @@ export function finishFast(activeFast: ActiveFast, endedAt: number, completed: b
   return { ...activeFast, endedAt, completed: completed && endedAt - activeFast.startedAt >= activeFast.targetDurationMs };
 }
 
+// Creates a completed, one-off fast session with explicit start/end timestamps.
+// Used for "special occasions" that are separate from the selected plan.
+export function createManualFast(startedAt: number, endedAt: number): FastSession {
+  if (![startedAt, endedAt].every(Number.isFinite)) throw new RangeError('Timestamps must be valid numbers.');
+  if (endedAt <= startedAt) throw new RangeError('End time must be after start time.');
+  if (endedAt - startedAt > 72 * 60 * 60 * 1000) throw new RangeError('A fast cannot exceed 72 hours.');
+  return {
+    sessionId: `manual-${startedAt}-${endedAt}`,
+    planId: 'custom',
+    startedAt,
+    endedAt,
+    targetDurationMs: endedAt - startedAt,
+    completed: true,
+  };
+}
+

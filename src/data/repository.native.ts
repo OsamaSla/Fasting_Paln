@@ -30,5 +30,13 @@ export class SQLiteAppRepository implements AppRepository {
   }
 }
 
-export const appRepository: AppRepository = new SQLiteAppRepository();
+let currentRepo: AppRepository = new SQLiteAppRepository();
+
+export function setAppRepository(repo: AppRepository): void {
+  currentRepo = repo;
+}
+
+export function getAppRepository(): AppRepository {
+  return currentRepo;
+}
 

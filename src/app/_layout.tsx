@@ -7,6 +7,7 @@ import 'react-native-reanimated';
 
 import { useColorScheme } from '@/components/useColorScheme';
 import { AppProvider, useApp } from '../context/AppContext';
+import { AuthProvider, useAuth } from '../context/AuthContext';
 
 export {
   // Catch any errors thrown by the Layout component.
@@ -41,26 +42,51 @@ export default function RootLayout() {
     return null;
   }
 
-  return <AppProvider><RootLayoutNav /></AppProvider>;
+  return (
+    <AuthProvider>
+      <AppProvider>
+        <RootLayoutNav />
+      </AppProvider>
+    </AuthProvider>
+  );
 }
 
 function RootLayoutNav() {
   const colorScheme = useColorScheme();
   const { hydrated, data, isDark } = useApp();
+  const { initializing, user } = useAuth();
   const segments = useSegments();
 
   useEffect(() => {
-    if (!hydrated) return;
+    if (!hydrated || !user) return;
     const onOnboarding = segments[0] === 'onboarding';
     if (!data.onboardingComplete && !onOnboarding) router.replace('/onboarding');
     if (data.onboardingComplete && onOnboarding) router.replace('/(tabs)');
-  }, [data.onboardingComplete, hydrated, segments]);
+  }, [data.onboardingComplete, hydrated, segments, user]);
+
+  // While Firebase auth initializes, show nothing (splash).
+  if (initializing) {
+    return null;
+  }
+
+  // Account is required: while signed out, only the account screen is available.
+  if (!user) {
+    return (
+      <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
+        <StatusBar style={isDark ? 'light' : 'dark'} />
+        <Stack>
+          <Stack.Screen name="account" options={{ headerShown: false }} />
+        </Stack>
+      </ThemeProvider>
+    );
+  }
 
   return (
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
       {/* Keeps status-bar icons readable over the edge-to-edge background on Android. */}
       <StatusBar style={isDark ? 'light' : 'dark'} />
       <Stack>
+        <Stack.Screen name="account" options={{ headerShown: false }} />
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="onboarding" options={{ headerShown: false }} />
         <Stack.Screen name="modal" options={{ presentation: 'modal' }} />

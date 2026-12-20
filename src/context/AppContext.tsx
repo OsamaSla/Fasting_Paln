@@ -1,15 +1,17 @@
 import { PropsWithChildren, createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useColorScheme } from '@/components/useColorScheme';
-import { appRepository } from '../data/repository';
+import { getAppRepository, setAppRepository, SQLiteAppRepository } from '../data/repository';
+import { createCloudRepository } from '../data/cloudRepository';
 import { DEFAULT_DATA } from '../data/defaults';
 import { durationForPlan } from '../domain/plans';
-import { createFast, finishFast } from '../domain/timer';
+import { createFast, createManualFast, finishFast } from '../domain/timer';
 import { localDateKey } from '../domain/dates';
 import { AppData, BodyMeasurement, DayCheckIn, FastSession, MealEntry, PlanId, WeightEntry, WeightUnit } from '../domain/types';
 import { isRTL, Language, translations, TranslationKey } from '../services/i18n';
 import { copyBackup, parseBackup, readBackup } from '../services/backup';
 import { cancelScheduledNotifications, requestNotificationPermission, scheduleFastNotifications } from '../services/notifications';
 import { darkTokens, lightTokens, ThemeTokens } from '../theme/tokens';
+import { useAuth } from './AuthContext';
 
 interface AppContextValue {
   data: AppData;
@@ -43,6 +45,7 @@ interface AppContextValue {
   importBackupFromClipboard: () => Promise<boolean>;
   resetLocalData: () => Promise<void>;
   activateJokerDay: () => Promise<void>;
+  logSpecialOccasion: (startedAt: number, endedAt: number) => Promise<void>;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -53,16 +56,20 @@ export function AppProvider({ children }: PropsWithChildren) {
   const [hydrated, setHydrated] = useState(false);
   const [now, setNow] = useState(() => Date.now());
 
+  const { user } = useAuth();
+
   useEffect(() => {
     let mounted = true;
-    appRepository.load().then((stored) => {
+    const repo = user ? createCloudRepository(user.uid) : new SQLiteAppRepository();
+    setAppRepository(repo);
+    repo.load().then((stored) => {
       if (mounted) {
         setData(stored);
         setHydrated(true);
       }
     });
     return () => { mounted = false; };
-  }, []);
+  }, [user]);
 
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 1000);
@@ -71,7 +78,7 @@ export function AppProvider({ children }: PropsWithChildren) {
 
   const commit = useCallback(async (next: AppData) => {
     setData(next);
-    await appRepository.save(next);
+    await getAppRepository().save(next);
   }, []);
 
   const startFast = useCallback(async () => {
@@ -184,12 +191,17 @@ export function AppProvider({ children }: PropsWithChildren) {
   }, [commit, data]);
 
   const resetLocalData = useCallback(async () => {
-    await appRepository.reset();
+    await getAppRepository().reset();
     await commit({ ...DEFAULT_DATA, settings: { ...DEFAULT_DATA.settings, language: data.settings.language } });
   }, [commit, data.settings.language]);
 
   const activateJokerDay = useCallback(async () => {
     await commit({ ...data, jokerDateKey: localDateKey(Date.now()) });
+  }, [commit, data]);
+
+  const logSpecialOccasion = useCallback(async (startedAt: number, endedAt: number) => {
+    const session = createManualFast(startedAt, endedAt);
+    await commit({ ...data, history: [session, ...data.history] });
   }, [commit, data]);
 
   const language = data.settings.language;
@@ -198,8 +210,8 @@ export function AppProvider({ children }: PropsWithChildren) {
     data, hydrated, now, language, rtl: isRTL(language), isDark: themePreference === 'dark', t: (key) => translations[language][key],
     theme: themePreference === 'dark' ? darkTokens : lightTokens, commit, startFast, endFast, finishEating,
     selectPlan, saveCheckIn, addWater, saveWeight, saveMeasurement, deleteMeasurement, saveMeal, deleteMeal, deleteHistory, editHistory, setLanguage, setWeightUnit, setTheme,
-    setReminder, completeOnboarding, exportBackup, importBackupFromClipboard, resetLocalData, activateJokerDay,
-  }), [data, hydrated, now, language, themePreference, commit, startFast, endFast, finishEating, selectPlan, saveCheckIn, addWater, saveWeight, saveMeasurement, deleteMeasurement, saveMeal, deleteMeal, deleteHistory, editHistory, setLanguage, setWeightUnit, setTheme, setReminder, completeOnboarding, exportBackup, importBackupFromClipboard, resetLocalData, activateJokerDay]);
+    setReminder, completeOnboarding, exportBackup, importBackupFromClipboard, resetLocalData, activateJokerDay, logSpecialOccasion,
+  }), [data, hydrated, now, language, themePreference, commit, startFast, endFast, finishEating, selectPlan, saveCheckIn, addWater, saveWeight, saveMeasurement, deleteMeasurement, saveMeal, deleteMeal, deleteHistory, editHistory, setLanguage, setWeightUnit, setTheme, setReminder, completeOnboarding, exportBackup, importBackupFromClipboard, resetLocalData, activateJokerDay, logSpecialOccasion]);
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 }

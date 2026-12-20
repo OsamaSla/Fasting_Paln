@@ -1,6 +1,7 @@
 import { Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useApp } from '../../context/AppContext';
+import { useAuth } from '../../context/AuthContext';
 import { Language } from '../../services/i18n';
 import { copyCsvBackup } from '../../services/backup';
 import { confirmAction, notify } from '../../services/feedback';
@@ -8,6 +9,7 @@ import { Button, Card, Heading, Label, Muted, Screen, styles } from '../../compo
 
 export default function SettingsScreen() {
   const { data, t, theme, rtl, setLanguage, setWeightUnit, setTheme, setReminder, exportBackup, importBackupFromClipboard, resetLocalData } = useApp();
+  const { signOutUser } = useAuth();
   const rowDirection = rtl ? 'row-reverse' : 'row';
   const languageOptions: [Language, string][] = [['en', t('english')], ['he', t('hebrew')], ['ar', t('arabic')]];
   const themeOptions: [typeof data.settings.theme, string][] = [['system', t('system')], ['light', t('light')], ['dark', t('dark')]];
@@ -96,6 +98,11 @@ export default function SettingsScreen() {
         <Button variant="secondary" onPress={exportCsv}>{t('exportCsv')}</Button>
         <Button variant="secondary" onPress={importBackup}>{t('import')}</Button>
         <Button variant="ghost" onPress={askReset}>{t('reset')}</Button>
+      </Card>
+
+      <Card>
+        <Muted>{t('account')}</Muted>
+        <Button variant="secondary" onPress={() => void signOutUser()}>{t('signOut')}</Button>
       </Card>
     </Screen>
   );

@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { createFast, editFast, finishFast, timerSnapshot } from '../domain/timer';
+import { createFast, createManualFast, editFast, finishFast, timerSnapshot } from '../domain/timer';
 import { calculateStreak } from '../domain/streaks';
 import { localDateKey } from '../domain/dates';
 import { FastSession } from '../domain/types';
@@ -27,6 +27,16 @@ describe('fast timer', () => {
 
   it('records early endings as incomplete', () => {
     expect(finishFast(active, start + duration / 2, false).completed).toBe(false);
+  });
+
+  it('creates a completed one-off fast for special occasions', () => {
+    const startedAt = start;
+    const endedAt = start + 2 * 60 * 60 * 1000;
+    const manual = createManualFast(startedAt, endedAt);
+    expect(manual.planId).toBe('custom');
+    expect(manual.completed).toBe(true);
+    expect(manual.targetDurationMs).toBe(endedAt - startedAt);
+    expect(() => createManualFast(startedAt, startedAt)).toThrow('End time must be after start time.');
   });
 });
 

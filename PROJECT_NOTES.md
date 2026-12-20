@@ -1,11 +1,11 @@
 # PROJECT NOTES — Daywell
-Last verified: 2026-12-20, commit 1949461 (main)
+Last verified: 2026-12-20, commit ef886ff (main; code committed for user-authorized push; live deployment not verified)
 
 ## 1. What this is (product, users, live URLs, repo, external services)
 - Local-first intermittent fasting tracker MVP, branded Daywell (Android-first).
 - GitHub repo: `https://github.com/OsamaSla/Fasting_Paln` (public, branch `main`; git user configured as `OsamaSla <osama.sla@gmail.com>`).
 - Live Firebase web app: `https://daywell-fasting.web.app` on Firebase Hosting (project `daywell-fasting`, created 2026-12-20, Spark plan, no Functions; root-hosted build).
-- Firebase Auth (email/password sign-up/sign-in) gates the app: the account screen is the entry point until a user signs in; data is stored per user in Firestore at `users/{uid}/appData` (see `src/services/firebase.ts`, `src/context/AuthContext.tsx`, `src/data/cloudRepository.ts`). Firestore rules (`firestore.rules`) allow each user to read/write only their own document path.
+- Firebase Auth provides email/password sign-up/sign-in; route gating is NOT enforced (see section 8). Corrected per-user Firestore document is `users/{uid}` (see `src/services/firebase.ts`, `src/context/AuthContext.tsx`, `src/data/cloudRepository.ts`). Existing Firestore rules allow each user to read/write only that document. Live deployment of the correction is not yet verified.
 - Live GitHub Pages app: `https://osamasla.github.io/Fasting_Paln/` (project site under `/Fasting_Paln/`, deployed by `.github/workflows/deploy-pages.yml`; Pages `build_type` set to `workflow`).
 - Repo is public (required for GitHub Pages on the Free plan unless the account has Pro); no APK/AAB has been built or published.
 - Entitlement and cloud-sync seams are still planned interfaces only.
@@ -21,8 +21,8 @@ Last verified: 2026-12-20, commit 1949461 (main)
 - `firebase.json`: hosting `public: "dist"`, `cleanUrls: true`; HTML routes (`source: "**"`) get `Cache-Control: no-cache, max-age=0, must-revalidate` (required so a redeploy is visible immediately, otherwise browsers hold the HTML for the Firebase default 1h); hashed JS/CSS/images get `public, max-age=31536000, immutable`; `.firebaserc` default project `daywell-fasting`; `.firebase/` is gitignored; `firestore.rules` deployed via the `firestore` service config.
 - `firebase` npm package (v13) installed for `firebase/app`, `firebase/auth`, and `firebase/firestore` (no native modules needed for Auth/Firestore JS SDK).
 - `src/services/firebase.ts` holds the Firebase web app config (public client keys) for project `daywell-fasting`; web app was created via `firebase apps:create web` + `firebase apps:sdkconfig WEB`.
-- `src/data/cloudRepository.ts`: `createCloudRepository(uid)` implements `AppRepository` backed by Firestore doc `users/{uid}/appData`; selected via `setAppRepository` in `AppContext` when a user is signed in. Sign-out keeps the cloud repo so data is not lost.
-- `src/app/account.tsx`: sign-in / sign-up screen (email + password; display name on sign-up). `src/app/specialOccasion.tsx`: one-off fast with custom start/end times (HH:MM), logged via `logSpecialOccasion` (adds a completed `FastSession` to history, independent of the plan).
+- `src/data/cloudRepository.ts`: `createCloudRepository(uid)` now uses Firestore doc `users/{uid}`. `AppContext` selects a cloud repository when signed in and a local repository when signed out; sign-out does not delete the cloud document.
+- `src/app/account.tsx`: sign-in / sign-up screen (email + password; display name on sign-up). `src/app/specialOccasion.tsx`: completed one-off fast for today using HH:MM (24-hour) start/end times, independent of the plan/active timer. Rejects future ends, same/reversed times and overnight intervals; preserves inputs on save failure; navigates to History only on successful persistence.
 - `createManualFast(startedAt, endedAt)` in `src/domain/timer.ts` builds that one-off session. Verified live: `/`, `/history`, `/plans` return no-cache, the JS entry returns immutable.
 - `app.config.ts`: wraps `app.json` and sets `experiments.baseUrl` from `EXPO_BASE_URL` only when that env var is set. GitHub Pages workflow sets `/Fasting_Paln`; Firebase/local leave it unset (root). Requires `as ExpoConfig` cast because `ConfigContext.config` types `name` as optional.
 - `.github/workflows/deploy-pages.yml`: on push to `main` / manual dispatch, Node 24 + `npm ci`, `npx expo export --platform web` with `EXPO_BASE_URL=/Fasting_Paln`, copies `dist/+not-found.html` to `dist/404.html`, uploads `dist` and deploys via `actions/configure-pages@v6`, `actions/upload-pages-artifact@v5`, `actions/deploy-pages@v5` (checkout@v7, setup-node@v7).
@@ -38,13 +38,13 @@ Last verified: 2026-12-20, commit 1949461 (main)
 - `src/context/`: hydrated app provider and persisted actions (incl. `activateJokerDay`, `saveMeasurement`, `deleteMeasurement`).
 - `src/services/`: notifications, clipboard/CSV backup, cross-platform `notify`/`confirmAction`, i18n dictionaries + `planDescriptionKey`.
 - `src/theme/`: light and dark color tokens.
-- `src/__tests__/`: Jest tests (`timer.test.ts`, `features.test.ts`).
+- `src/__tests__/`: domain/feature tests plus offline cloud-path and isolated special-occasion handler/provider regression tests. `jest.config.js` uses `jsx: 'react-jsx'` for TSX imports in tests; no new dependencies.
 
 ## 4. Commands that work here (+ OS/sandbox quirks)
 - `npm run typecheck` — passed.
 - `npm run lint` — passed (0 warnings).
-- `npm test -- --coverage=false` — passed, 15 tests / 2 suites.
-- `npx expo export --platform web` — passed; static output writes 14 routes + HTML files to `dist/`.
+- `npm test -- --coverage=false` — passed, 43 tests / 5 suites after special-occasion and local header fixes.
+- `npx expo export --platform web` — passed for both root hosting (EXPO_BASE_URL unset) and Pages (EXPO_BASE_URL=/Fasting_Paln); current output contains 16 static routes. Latest `dist/` is the Pages subpath build; rebuild without EXPO_BASE_URL before any manual Firebase Hosting deploy.
 - `firebase deploy --only hosting` (project `daywell-fasting`) — deployed to `https://daywell-fasting.web.app`; `/`, `/history`, `/plans`, `/nutrition`, `/settings`, `/onboarding` all returned HTTP 200; live browser check showed onboarding hydrated with no failed resources.
 - `npx expo-doctor` — 20/20 checks passed.
 - `npx expo config --type public` — shows package `com.daywell.fasting`, `softwareKeyboardLayoutMode: resize`.
@@ -56,8 +56,8 @@ Last verified: 2026-12-20, commit 1949461 (main)
 - `BodyMeasurement`: `id, at, weightKg?, waistCm?, bodyFatPercent?, bodyWaterPercent?, muscleKg?, boneKg?, note`.
 - `AppRepository` is the seam for future cloud sync adapters.
 - Android application id `com.daywell.fasting`; `eas.json` has development/preview/production profiles. No EAS build has been run.
-- Web is deployed manually from this machine with `npx expo export --platform web` then `firebase deploy --only hosting`; there is no CI/CD workflow yet. Firebase CLI login is cached locally as `osama.sla@gmail.com`.
-- No Firebase Functions, Firestore, Auth, or other cloud resources are used; the app stays local-first in browser `localStorage` / device SQLite.
+- Firebase Hosting is deployed manually with `npx expo export --platform web` then `firebase deploy --only hosting`; GitHub Pages uses `.github/workflows/deploy-pages.yml`. Firebase CLI login is cached locally as `osama.sla@gmail.com`.
+- Firebase Auth and Firestore are used for signed-in accounts; no Cloud Functions. Local persistence is the signed-out repository. See `README.md` for setup/deployment.
 
 ## 6. Conventions (i18n, styling, errors, platform differences)
 - UI languages: English, Hebrew, Arabic; Hebrew/Arabic set `direction: rtl` and `row-reverse` rows.
@@ -83,6 +83,9 @@ Last verified: 2026-12-20, commit 1949461 (main)
 - `gh` CLI is not installed; git push over HTTPS works via Git Credential Manager (`credential.helper=manager`). Set `GIT_TERMINAL_PROMPT=0` to avoid interactive prompts.
 - GitHub Pages initially used legacy "Deploy from a branch" (`main` / root), which served the README as a Jekyll site (`https://osamasla.github.io/Fasting_Paln/` returned 200 with README text). Fixed by adding the Pages Actions workflow and switching Pages `build_type` to `workflow`; a project site needs `experiments.baseUrl=/Fasting_Paln` (via `EXPO_BASE_URL` in `app.config.ts`) or its `_expo` assets 404 under the subpath.
 - GitHub API with the stored GCM token (`git credential fill`; scopes include `repo, workflow`): `PUT /repos/OsamaSla/Fasting_Paln/pages` with `{"build_type":"workflow"}` switches Pages source; `GET /repos/.../pages` returns `source`, `build_type`, `status`. Do not print the token.
+- Cloud repository previously passed `users/{uid}/appData` to `doc()`: confirmed offline with the installed Firebase SDK, error `invalid-argument: Invalid document reference. Document references must have an even number of segments ... has 3.` This throws before I/O; it is not a valid legacy document location. Fixed to `users/{uid}`, matching existing `/users/{userId}` owner rules. `src/__tests__/cloudRepository.test.ts` retains real SDK path validation while mocking getDoc/setDoc; no live cloud reads/writes. Rules change is comment-only; permissions are unchanged.
+- Special-occasion save now persists before updating provider state, so failed saves do not create phantom History entries; matching deterministic session IDs are deduplicated. Other actions retain existing commit behavior (do not refactor during this fix).
+- Reproduced `(tabs)` as an actual root `h1` on `http://localhost:8082/`, not just a Back label. Signed-out `RootLayoutNav` returned a separate Stack configuring only `account`; other routes remained automatically included with default headers. Removed the divergent options branch so both auth states use the existing full route configuration. Header vanished with hot reload; direct browser checks on `/`, `/history`, `/plans`, `/nutrition`, `/settings` found no `(tabs)` heading. No auth/data actions changed.
 
 ## 8. Known issues / cleanup candidates (do not "fix" accidentally)
 - Native Health Connect, barcode/AI food scanning, home screen widgets, and real subscriptions are placeholders/seams only.
@@ -90,8 +93,10 @@ Last verified: 2026-12-20, commit 1949461 (main)
 - npm install reported moderate dependency advisories; no audit fix applied.
 - Real-device checks still pending: notification permission/delivery, background/force-quit timer restore, native SQLite persistence, clipboard import/export, keyboard/IME behavior, and actual cutout/gesture-bar insets (browser iframes show 0 insets).
 - Measurement weight input is metric kg only (no lb conversion in that form); CSV handles unit conversion.
-- No git history beyond the generated scaffold commit and the Daywell build commits; GitHub Pages auto-deploys from `main` via Actions, Firebase redeploy is still manual. Consider adding GitHub Actions + Firebase service-account secret if automatic Firebase deploys are wanted.
+- GitHub Pages auto-deploys from `main` via Actions; Firebase redeploy is still manual. Consider adding GitHub Actions + Firebase service-account secret if automatic Firebase deploys are wanted.
 - `.firebaserc`/`firebase.json` contain only the public project id; never commit service-account keys or Firebase CLI tokens.
+- Auth-gating documentation was inaccurate: listing only `Stack.Screen name="account"` did not exclude other routes. Browser accessed local Today while signed out. Actual route guards are separate follow-up work; header fix intentionally does not change route availability or authentication behavior. Do not claim sign-in is enforced.
+- GitHub emailed a Google API key alert for `src/services/firebase.ts` at commit `96b59031`. Confirmed this file contains Firebase client configuration, not an Admin/service-account credential; key value was redacted during inspection and is not stored here. Official docs https://firebase.google.com/docs/projects/api-keys permit public Firebase client keys ONLY with appropriate Firebase-only API restrictions. Live restrictions, usage, and GitHub alert status NOT inspected. User directed to Google Cloud Credentials for project `daywell-fasting`: confirm required Firebase APIs, exclude unrelated/billable APIs (especially Generative Language/Gemini). Do not blindly revoke, dismiss, or claim harmlessness; `.env` does not hide a bundled client key. No cloud changes performed.
 
 ## 9. Definition of done (checks before claiming success)
 - Run `npm run typecheck`, `npm run lint`, `npm test -- --coverage=false`, `npx expo export --platform web`, `npx expo-doctor`.
@@ -99,5 +104,17 @@ Last verified: 2026-12-20, commit 1949461 (main)
 - On a real Android device/build, verify status-bar/camera cutout and gesture-bar insets, keyboard behavior, notification permissions, background timer restore, and native storage.
 
 ## Current milestone
-- Complete: timer domain, 9 plans (12:12, 14:10, 16:8, 18:6, 20:4, OMAD, 24h, 5:2, custom), Joker Day UI + streak bridge, platform persistence, provider, timer UI, reminders, water/weight check-ins, body measurements + SVG progress chart, fast history edit/delete, onboarding, settings, paywall placeholder, JSON backup + CSV export, meal/calorie logging, recipes, tri-language i18n, Samsung S26 / edge-to-edge safe-area + tab-bar tuning, Android build metadata, README, Firebase Auth account gating with per-user Firestore data, and a one-off "Special occasion" fast with custom start/end times.
-- Last verified: typecheck/lint/tests passed (15 tests); static `expo export --platform web` passed (root and with `EXPO_BASE_URL=/Fasting_Paln`); expo-doctor 20/20; browser layout verified at 411x891 and 360x740 in English and Arabic; pushed to GitHub `main`; Firebase Hosting root build live at `https://daywell-fasting.web.app`; GitHub Pages Actions workflow (run 50656228610 on `b2a68b6`) succeeded and the live app at `https://osamasla.github.io/Fasting_Paln/` hydrates with no failed assets, all route URLs return 200, and onboarding → Today → History client navigation works under the `/Fasting_Paln/` base path. Tab label fix (`74a576a`) passed typecheck/lint, rendered full Arabic tab labels at 412x891 and 360x780 locally and on the live GitHub Pages site (Actions run on `74a576a` succeeded).
+- User asked to check full "Log special occasion" functionality, fix the local `(tabs)` header, then explicitly authorized `push`. Code commits: `2a3db2f` (special occasion/cloud path/tests), `ef886ff` (shared header options/regression tests). Documentation prepared as a separate final commit before the single push to `origin/main`; live deployment not yet verified.
+- Preserved earlier Today button fix in `src/app/(tabs)/index.tsx` (handler directly on visible Button). New handler test invokes the actual shared Button and confirms `/specialOccasion` navigation.
+- Corrected `src/app/_layout.tsx` after user confirmed `(tabs)` still appeared locally: shared full screen options for both auth states. Browser reproduced actual `(tabs)` header before change and confirmed its removal across all five tabs afterward. Localized special-occasion/Back titles retained; native back-label rendering still unverified.
+- Confirmed and corrected cloud-path blocker described in section 7; `firestore.rules` comment and `README.md` updated to match the actual allowed document path. No migration from the invalid path is needed because it cannot address a document.
+- `src/domain/timer.ts`: extracted `parseManualFastTimes` (single local-day anchor, HH:MM, real clock time, ordered/not-future end); `createManualFast` also rejects future completion.
+- `src/app/specialOccasion.tsx`: themed shared Fields and logo, accessible field labels, saving state/ref guard against rapid double taps, disabled inputs/button while pending, localized helper/save-error/saving text, retain inputs on error, retry allowed, `router.replace('/history')` after successful save. i18n additions in all three languages.
+- `src/context/AppContext.tsx`: special logging persists first, then changes history; leaves selected plan and active timer unchanged; filters an existing matching manual-session ID to avoid duplicate History keys. No broader auth or persistence refactor.
+- Added `src/__tests__/cloudRepository.test.ts` and `src/__tests__/specialOccasion.test.ts`; expanded `src/__tests__/timer.test.ts`. Handler/provider tests explicitly simulate hooks and mock auth/navigation/persistence: they prove handlers/state transitions, not actual browser/native layout or cloud interoperability.
+- Re-run before push: `npm run typecheck`, `npm run lint`, `npm test -- --coverage=false` all exit 0 (43 tests / 5 suites); `npx expo-doctor` → 20/20; `git diff --check` → exit 0 (Windows LF/CRLF warnings only). Both root/subpath web exports passed. New `src/__tests__/rootLayout.test.ts` checks actual layout options with mocked auth in both states and English/Arabic/Hebrew titles.
+- Current verification covers valid/invalid/future times, direct button binding, pending save/no early navigation, rapid duplicate taps, failure/retry with retained inputs, successful History destination, no phantom entries, unchanged timer/plan, deduplication, cloud doc construction/load/save failures.
+- Browser local tab `tab_ddf2b5ae-4a5f-4bcf-8d46-010b4277d959` at `localhost:8082` was used for read-only layout checks/navigation, left at `/`. No production account/data mutations. Signed-in end-to-end cloud and Android-device checks remain unverified.
+- Next after compact: read these notes first; if requested, inspect the Pages deployment workflow for the pushed commit. Do not infer a successful deployment from a successful push. Native header, RTL browser follow-up, and signed-in persistence checks remain pending; use isolated test data, never production write probes.
+- Header and special-occasion fixes passed local checks; user authorized Git push only, triggering Pages workflow. No Firebase Hosting deployment, credential rotation, cloud restriction changes, or GitHub alert dismissal performed. README now accurately documents signed-out local persistence and lack of route guards. API-key restriction review remains outstanding (section 8).
+- Docs: prior Expo SDK 58 reference fetched at `https://docs.expo.dev/versions/v58.0.0/`; Context7 header docs used current Expo docs (58 not indexed). This turn Context7 Firebase 13 docs confirmed odd-segment doc rejection; React/Jest docs checked for pending-state/hook/mocking APIs. No dependency changes.

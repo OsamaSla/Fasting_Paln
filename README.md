@@ -15,8 +15,8 @@ Daywell is a local first intermittent fasting tracker for iOS and Android. It is
 - English, Hebrew, and Arabic UI copy. Hebrew and Arabic use right to left layout.
 - Onboarding, light/dark/system appearance, notification preferences, and a paywall placeholder.
 - Clipboard backup export and import, plus CSV export of weight and body measurements (always kilograms/centimeters).
-- Account registration/sign-in (Firebase Auth, email + password) with per-user data stored in Firestore at `users/{uid}/appData`; data is kept per account. The app requires sign-in before the tabs are shown (the account screen is the entry point).
-- A "Special occasion" one-off fast session on today with custom start/end times, separate from the selected plan.
+- Account registration/sign-in (Firebase Auth, email + password) with per-user data stored in Firestore at `users/{uid}`; data is kept per account. Signed-out use stores data locally; routes are not currently restricted to signed-in users.
+- A "Special occasion" completed one-off fast for today with HH:MM (24-hour) start/end times, separate from the selected plan and active timer. End must follow start and cannot be in the future. Successful saves open History; failed saves retain the form for retry.
 - Edge-to-edge Android layout with safe-area insets, keyboard handling, and layouts checked at Galaxy S26 (411x891 dp) and 360x740 dp widths.
 - Android application id: `com.daywell.fasting` (Expo SDK 58).
 
@@ -63,7 +63,7 @@ npx expo export --platform web
 firebase deploy --only hosting
 ```
 
-`firebase login` must be authenticated as an account with access to the `daywell-fasting` project. `firebase.json` serves `dist/` with `cleanUrls` so routes such as `/history` and `/plans` resolve to their static HTML files. HTML routes are served with `Cache-Control: no-cache` so redeploys are visible immediately; hashed JS/CSS assets get a 1 year immutable cache. Firestore rules (`firestore.rules`) allow each authenticated user to read/write only their own `users/{uid}/appData` document. No Cloud Functions or billing plan are needed.
+`firebase login` must be authenticated as an account with access to the `daywell-fasting` project. `firebase.json` serves `dist/` with `cleanUrls` so routes such as `/history` and `/plans` resolve to their static HTML files. HTML routes are served with `Cache-Control: no-cache` so redeploys are visible immediately; hashed JS/CSS assets get a 1 year immutable cache. Firestore rules (`firestore.rules`) allow each authenticated user to read/write only their own `users/{uid}` document. No Cloud Functions or billing plan are needed.
 
 ## GitHub Pages deploy
 

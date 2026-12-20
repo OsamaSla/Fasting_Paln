@@ -201,8 +201,11 @@ export function AppProvider({ children }: PropsWithChildren) {
 
   const logSpecialOccasion = useCallback(async (startedAt: number, endedAt: number) => {
     const session = createManualFast(startedAt, endedAt);
-    await commit({ ...data, history: [session, ...data.history] });
-  }, [commit, data]);
+    const next = { ...data, history: [session, ...data.history.filter((entry) => entry.sessionId !== session.sessionId)] };
+    // Do not show an unsaved entry as successful when persistence fails.
+    await getAppRepository().save(next);
+    setData(next);
+  }, [data]);
 
   const language = data.settings.language;
   const themePreference = data.settings.theme === 'system' ? systemScheme : data.settings.theme;

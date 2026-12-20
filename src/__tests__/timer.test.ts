@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { createFast, createManualFast, editFast, finishFast, timerSnapshot } from '../domain/timer';
+import { createFast, createManualFast, editFast, finishFast, parseManualFastTimes, timerSnapshot } from '../domain/timer';
 import { calculateStreak } from '../domain/streaks';
 import { localDateKey } from '../domain/dates';
 import { FastSession } from '../domain/types';
@@ -37,6 +37,33 @@ describe('fast timer', () => {
     expect(manual.completed).toBe(true);
     expect(manual.targetDurationMs).toBe(endedAt - startedAt);
     expect(() => createManualFast(startedAt, startedAt)).toThrow('End time must be after start time.');
+  });
+});
+
+describe('special-occasion clock validation', () => {
+  const now = new Date(2026, 11, 20, 15, 0).getTime();
+
+  it('parses both inputs on today in local time', () => {
+    expect(parseManualFastTimes(' 08:05 ', '10:30', now)).toEqual({
+      startedAt: new Date(2026, 11, 20, 8, 5).getTime(),
+      endedAt: new Date(2026, 11, 20, 10, 30).getTime(),
+    });
+  });
+
+  it.each([
+    ['', '10:00'], ['8:00', '10:00'], ['08:60', '10:00'], ['24:00', '10:00'],
+    ['08:00', '08:00'], ['10:00', '08:00'], ['22:00', '06:00'], ['08:00', '16:00'],
+  ])('rejects invalid or unfinished interval %s–%s', (start, end) => {
+    expect(() => parseManualFastTimes(start, end, now)).toThrow();
+  });
+
+  it('accepts an end at the current minute', () => {
+    expect(parseManualFastTimes('14:00', '15:00', now).endedAt).toBe(now);
+  });
+
+  it('rejects future completed sessions at the domain boundary', () => {
+    const future = Date.now() + 60_000;
+    expect(() => createManualFast(future - 60_000, future)).toThrow('future');
   });
 });
 

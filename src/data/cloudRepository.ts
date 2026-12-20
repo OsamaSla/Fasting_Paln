@@ -5,9 +5,9 @@ import { DEFAULT_DATA } from './defaults';
 import type { AppRepository } from './repository';
 
 // Firestore-backed repository for a signed-in user. App data is stored at
-// users/{uid}/appData so each account keeps its own data.
+// users/{uid}, matching the owner-only document rule in firestore.rules.
 export function createCloudRepository(uid: string): AppRepository {
-  const ref = doc(db, 'users', uid, 'appData');
+  const ref = doc(db, 'users', uid);
   return {
     async load() {
       const snap = await getDoc(ref);

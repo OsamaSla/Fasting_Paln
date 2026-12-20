@@ -50,6 +50,7 @@ export function finishFast(activeFast: ActiveFast, endedAt: number, completed: b
 export function createManualFast(startedAt: number, endedAt: number): FastSession {
   if (![startedAt, endedAt].every(Number.isFinite)) throw new RangeError('Timestamps must be valid numbers.');
   if (endedAt <= startedAt) throw new RangeError('End time must be after start time.');
+  if (endedAt > Date.now()) throw new RangeError('A completed fast cannot end in the future.');
   if (endedAt - startedAt > 72 * 60 * 60 * 1000) throw new RangeError('A fast cannot exceed 72 hours.');
   return {
     sessionId: `manual-${startedAt}-${endedAt}`,
@@ -59,5 +60,24 @@ export function createManualFast(startedAt: number, endedAt: number): FastSessio
     targetDurationMs: endedAt - startedAt,
     completed: true,
   };
+}
+
+// Interpret both clock inputs against the same local day, even near midnight.
+export function parseManualFastTimes(start: string, end: string, now = Date.now()) {
+  const today = new Date(now);
+  const parse = (value: string) => {
+    const match = /^(\d{2}):(\d{2})$/.exec(value.trim());
+    if (!match) throw new RangeError('Use HH:MM times.');
+    const hours = Number(match[1]);
+    const minutes = Number(match[2]);
+    if (hours > 23 || minutes > 59) throw new RangeError('Invalid clock time.');
+    const date = new Date(today.getFullYear(), today.getMonth(), today.getDate(), hours, minutes);
+    if (date.getHours() !== hours || date.getMinutes() !== minutes) throw new RangeError('Invalid local time.');
+    return date.getTime();
+  };
+  const startedAt = parse(start);
+  const endedAt = parse(end);
+  if (endedAt <= startedAt || endedAt > now) throw new RangeError('Use a completed fast from today.');
+  return { startedAt, endedAt };
 }
 

@@ -59,12 +59,10 @@ export default function TodayScreen() {
         </Card>
       </Pressable>
 
-      <Pressable onPress={() => router.push('/specialOccasion')}>
-        <Card>
-          <Muted>{t('specialOccasion')}</Muted>
-          <Button variant="secondary">{t('logSpecial')}</Button>
-        </Card>
-      </Pressable>
+      <Card>
+        <Muted>{t('specialOccasion')}</Muted>
+        <Button variant="secondary" onPress={() => router.push('/specialOccasion')}>{t('logSpecial')}</Button>
+      </Card>
 
       <Card>
         <View style={[styles.row, { flexDirection: rowDirection }]}>

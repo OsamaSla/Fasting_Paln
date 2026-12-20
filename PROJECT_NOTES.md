@@ -1,5 +1,5 @@
-﻿# PROJECT NOTES ג€” Daywell
-Last verified: 2026-12-20, commit 74a576a (main)
+# PROJECT NOTES — Daywell
+Last verified: 2026-12-20, commit b0ee429 (main)
 
 ## 1. What this is (product, users, live URLs, repo, external services)
 - Local-first intermittent fasting tracker MVP, branded Daywell (Android-first).
@@ -35,13 +35,13 @@ Last verified: 2026-12-20, commit 74a576a (main)
 - `src/__tests__/`: Jest tests (`timer.test.ts`, `features.test.ts`).
 
 ## 4. Commands that work here (+ OS/sandbox quirks)
-- `npm run typecheck` ג€” passed.
-- `npm run lint` ג€” passed (0 warnings).
-- `npm test -- --coverage=false` ג€” passed, 15 tests / 2 suites.
-- `npx expo export --platform web` ג€” passed; static output writes 14 routes + HTML files to `dist/`.
-- `firebase deploy --only hosting` (project `daywell-fasting`) ג€” deployed to `https://daywell-fasting.web.app`; `/`, `/history`, `/plans`, `/nutrition`, `/settings`, `/onboarding` all returned HTTP 200; live browser check showed onboarding hydrated with no failed resources.
-- `npx expo-doctor` ג€” 20/20 checks passed.
-- `npx expo config --type public` ג€” shows package `com.daywell.fasting`, `softwareKeyboardLayoutMode: resize`.
+- `npm run typecheck` — passed.
+- `npm run lint` — passed (0 warnings).
+- `npm test -- --coverage=false` — passed, 15 tests / 2 suites.
+- `npx expo export --platform web` — passed; static output writes 14 routes + HTML files to `dist/`.
+- `firebase deploy --only hosting` (project `daywell-fasting`) — deployed to `https://daywell-fasting.web.app`; `/`, `/history`, `/plans`, `/nutrition`, `/settings`, `/onboarding` all returned HTTP 200; live browser check showed onboarding hydrated with no failed resources.
+- `npx expo-doctor` — 20/20 checks passed.
+- `npx expo config --type public` — shows package `com.daywell.fasting`, `softwareKeyboardLayoutMode: resize`.
 - Dev server used for verification: `npx expo start --web --port 8082 --clear` (port 8081 is an unrelated app).
 - Windows workspace; no Android device/emulator/SDK/adb present. `rea-agents` CLI and `aapt2`/`jadx`/`java` unavailable; only archive listing/hash of `C:\Users\osama\Desktop\bodyfast.apk` possible.
 
@@ -71,7 +71,7 @@ Last verified: 2026-12-20, commit 74a576a (main)
 - Time-based refs in tests: `jest.mock('expo-clipboard', ...)` (ts-jest hoists it); `src/services/backup.ts` imports `expo-clipboard` at module top.
 - React hook lint error: naming the context action `useJokerDay` made ESLint treat calls inside callbacks as hooks; renamed to `activateJokerDay`.
 - Galaxy S26 target: 6.3" 1080x2340 (~19.5:9), ~411x891 dp at 420 dpi, Android 16 edge-to-edge with punch-hole. App layout verified at 411x891 and 360x740 dp.
-- Bottom tab labels were clipped in half (Arabic screenshot from live site): React Navigation's default `tabBarStyle` height is 49 dp; with the 28 dp icon + 5 dp padding + tab bar top padding only ~10 dp remained for the 11 px label, whose `overflow: hidden` box was 10 px tall. Fix in `src/app/(tabs)/_layout.tsx`: `tabBarLabelStyle` includes `lineHeight: 16` and `tabBarStyle.height = 62 + insets.bottom` (bar renders 61 px on web with 0 inset; labels measure 16 px tall, inside tab bounds at 412x891 and 360x780 in Arabic and English).
+- Bottom tab labels were clipped in half (Arabic screenshot from live site): React Navigation's default tab bar height is 49 dp; with the 28 dp icon + padding only ~10 dp remained for the 11 px label, whose `overflow: hidden` box was 10 px tall. Fix in `src/app/(tabs)/_layout.tsx`: `tabBarLabelStyle` includes `lineHeight: 16` and `tabBarStyle.height = 62 + insets.bottom` (bar renders 61 px on web with 0 inset; labels measure 16 px tall and sit fully inside tab bounds at 412x891 and 360x780). Verified locally and on live GitHub Pages (bundle `entry-b3eaac85...`, no failed resources).
 - Firebase Hosting needs static files; `web.output: "server"` produced only `dist/client` assets + `dist/server/_expo/server/render.js` and no `index.html`, so the output was switched to `"static"`. `+html.tsx` (`useServerDocumentContext()`) works with static rendering; the exported HTML carries the CSS/JS bundle tags.
 - First `firebase deploy` to the freshly created `daywell-fasting` project failed with HTTP 403 from `serviceusage.googleapis.com` (`Caller does not have required permission... Propagation of the new permission may take a few minutes`); after ~2 minutes the same command succeeded. The new project also did not appear in `firebase projects:list` until that propagation finished.
 - `gh` CLI is not installed; git push over HTTPS works via Git Credential Manager (`credential.helper=manager`). Set `GIT_TERMINAL_PROMPT=0` to avoid interactive prompts.
@@ -94,5 +94,4 @@ Last verified: 2026-12-20, commit 74a576a (main)
 
 ## Current milestone
 - Complete: timer domain, 9 plans (12:12, 14:10, 16:8, 18:6, 20:4, OMAD, 24h, 5:2, custom), Joker Day UI + streak bridge, platform persistence, provider, timer UI, reminders, water/weight check-ins, body measurements + SVG progress chart, fast history edit/delete, onboarding, settings, paywall placeholder, JSON backup + CSV export, meal/calorie logging, recipes, tri-language i18n, Samsung S26 / edge-to-edge safe-area + tab-bar tuning, Android build metadata, README.
-- Last verified: typecheck/lint/tests passed (15 tests); static `expo export --platform web` passed (root and with `EXPO_BASE_URL=/Fasting_Paln`); expo-doctor 20/20; browser layout verified at 411x891 and 360x740 in English and Arabic; pushed to GitHub `main`; Firebase Hosting root build live at `https://daywell-fasting.web.app`; GitHub Pages Actions workflow (run 50656228610 on `b2a68b6`) succeeded and the live app at `https://osamasla.github.io/Fasting_Paln/` hydrates with no failed assets, all route URLs return 200, and onboarding ג†’ Today ג†’ History client navigation works under the `/Fasting_Paln/` base path.
-
+- Last verified: typecheck/lint/tests passed (15 tests); static `expo export --platform web` passed (root and with `EXPO_BASE_URL=/Fasting_Paln`); expo-doctor 20/20; browser layout verified at 411x891 and 360x740 in English and Arabic; pushed to GitHub `main`; Firebase Hosting root build live at `https://daywell-fasting.web.app`; GitHub Pages Actions workflow (run 50656228610 on `b2a68b6`) succeeded and the live app at `https://osamasla.github.io/Fasting_Paln/` hydrates with no failed assets, all route URLs return 200, and onboarding → Today → History client navigation works under the `/Fasting_Paln/` base path. Tab label fix (`74a576a`) passed typecheck/lint, rendered full Arabic tab labels at 412x891 and 360x780 locally and on the live GitHub Pages site (Actions run on `74a576a` succeeded).

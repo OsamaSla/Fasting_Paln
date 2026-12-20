@@ -1,5 +1,5 @@
 # PROJECT NOTES — Daywell
-Last verified: 2026-12-20, commit b0ee429 (main)
+Last verified: 2026-12-20, commit 96b5903 (main)
 
 ## 1. What this is (product, users, live URLs, repo, external services)
 - Local-first intermittent fasting tracker MVP, branded Daywell (Android-first).

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { router } from 'expo-router';
 import { useAuth } from '../context/AuthContext';
 import { useApp } from '../context/AppContext';
 import { Button, Card, Field, Heading, Label, Muted, Screen } from '../components/AppUI';
@@ -35,6 +36,7 @@ export default function AccountScreen() {
       } else {
         await signUp(email, password, displayName || email.split('@')[0]);
       }
+      router.replace('/(tabs)');
     } catch (e: unknown) {
       const code = (e as { code?: string })?.code;
       if (code === 'auth/email-already-in-use') setError(t('errorEmailInUse'));

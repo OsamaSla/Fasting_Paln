@@ -9,7 +9,7 @@ import { Button, Card, Heading, Label, Muted, Screen, styles } from '../../compo
 
 export default function SettingsScreen() {
   const { data, t, theme, rtl, setLanguage, setWeightUnit, setTheme, setReminder, exportBackup, importBackupFromClipboard, resetLocalData } = useApp();
-  const { signOutUser } = useAuth();
+  const { user, signOutUser } = useAuth();
   const rowDirection = rtl ? 'row-reverse' : 'row';
   const languageOptions: [Language, string][] = [['en', t('english')], ['he', t('hebrew')], ['ar', t('arabic')]];
   const themeOptions: [typeof data.settings.theme, string][] = [['system', t('system')], ['light', t('light')], ['dark', t('dark')]];
@@ -102,7 +102,16 @@ export default function SettingsScreen() {
 
       <Card>
         <Muted>{t('account')}</Muted>
-        <Button variant="secondary" onPress={() => void signOutUser()}>{t('signOut')}</Button>
+        {user ? (
+          <>
+            <Muted>{user.email ?? user.displayName ?? ''}</Muted>
+            <Button variant="secondary" onPress={() => void signOutUser()}>{t('signOut')}</Button>
+          </>
+        ) : (
+          <Button variant="secondary" onPress={() => router.push('/account')}>
+            {t('signIn')}
+          </Button>
+        )}
       </Card>
     </Screen>
   );

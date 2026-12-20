@@ -1,0 +1,90 @@
+# PROJECT NOTES — Daywell
+Last verified: 2026-12-20, commit 7ad5f26 (main)
+
+## 1. What this is (product, users, live URLs, repo, external services)
+- Local-first intermittent fasting tracker MVP, branded Daywell (Android-first).
+- GitHub repo: `https://github.com/OsamaSla/Fasting_Paln` (public, branch `main`; git user configured as `OsamaSla <osama.sla@gmail.com>`).
+- Live web app: `https://daywell-fasting.web.app` on Firebase Hosting (project `daywell-fasting`, created 2026-12-20, Spark plan, no Functions).
+- Entitlement and cloud-sync seams are still planned interfaces only.
+- Product identity is Daywell; generated BodyFast metadata was removed from `app.json`, package metadata, and the lockfile.
+- BodyFast Play reference: `https://play.google.com/store/apps/details?id=com.bodyfast` (BodyFast GmbH). Used as behavior/visual reference only; no BodyFast code or assets copied.
+
+## 2. Stack & versions + surprising config flags
+- Expo SDK 58 (`expo ~58.1.4`), React Native 0.88.2, React 19.3.0, TypeScript ~6.0.3, Expo Router ~58.1.1.
+- `expo-sqlite/kv-store` backs the local repository on native; web uses `localStorage` (`daywell.app.v1`).
+- `react-native-safe-area-context ~5.11.1` provides `SafeAreaView`/`useSafeAreaInsets`; `expo-router` already mounts `SafeAreaProvider`, so no manual provider is needed.
+- `react-native-svg 15.16.0` draws the timer ring and the body-progress chart.
+- `web.output: "static"` in `app.json` (changed from `"server"` for Firebase Hosting); `expo export --platform web` writes per-route HTML (`index.html`, `history.html`, `plans.html`, `nutrition.html`, `settings.html`, `onboarding.html`, `modal.html`, `+not-found.html`, etc.) plus `_expo/static/...` to `dist/`.
+- `firebase.json`: hosting `public: "dist"`, `cleanUrls: true`, long-lived cache headers for static assets; `.firebaserc` default project `daywell-fasting`; `.firebase/` is gitignored.
+- `android.softwareKeyboardLayoutMode: "resize"`, `android.predictiveBackGestureEnabled: false`.
+- Android 16 / Galaxy S26 edge-to-edge is enforced by SDK 58; insets are mandatory.
+
+## 3. Repo map (one line per folder; where the real logic lives)
+- `src/domain/`: plan, timer, local date/shift helpers, streak (with joker-day bridge), nutrition, and types.
+- `src/data/`: default app data and repository abstraction (native SQLite vs web localStorage).
+- `src/app/`: Expo Router screens. `(tabs)/` holds Today, History, Plans, Nutrition, Settings; `_layout.tsx` is the root layout; `+html.tsx` is the web root document.
+- `src/app/(tabs)/history.tsx`: water/weight check-ins, body measurement form, SVG progress chart, measurement list, fast-history edit/delete.
+- `src/components/AppUI.tsx`: shared `Screen` (safe area + ScrollView + centered max-width content), cards, buttons, fields.
+- `src/context/`: hydrated app provider and persisted actions (incl. `activateJokerDay`, `saveMeasurement`, `deleteMeasurement`).
+- `src/services/`: notifications, clipboard/CSV backup, cross-platform `notify`/`confirmAction`, i18n dictionaries + `planDescriptionKey`.
+- `src/theme/`: light and dark color tokens.
+- `src/__tests__/`: Jest tests (`timer.test.ts`, `features.test.ts`).
+
+## 4. Commands that work here (+ OS/sandbox quirks)
+- `npm run typecheck` — passed.
+- `npm run lint` — passed (0 warnings).
+- `npm test -- --coverage=false` — passed, 15 tests / 2 suites.
+- `npx expo export --platform web` — passed; static output writes 14 routes + HTML files to `dist/`.
+- `firebase deploy --only hosting` (project `daywell-fasting`) — deployed to `https://daywell-fasting.web.app`; `/`, `/history`, `/plans`, `/nutrition`, `/settings`, `/onboarding` all returned HTTP 200; live browser check showed onboarding hydrated with no failed resources.
+- `npx expo-doctor` — 20/20 checks passed.
+- `npx expo config --type public` — shows package `com.daywell.fasting`, `softwareKeyboardLayoutMode: resize`.
+- Dev server used for verification: `npx expo start --web --port 8082 --clear` (port 8081 is an unrelated app).
+- Windows workspace; no Android device/emulator/SDK/adb present. `rea-agents` CLI and `aapt2`/`jadx`/`java` unavailable; only archive listing/hash of `C:\Users\osama\Desktop\bodyfast.apk` possible.
+
+## 5. Data model, cloud resources, deploy pipeline (+ what is manual)
+- Persisted `AppData` under `daywell.app.v1`: timer, activeFast, selectedPlanId, customFastHours, history, checkIns, weights, measurements, meals, settings, onboardingComplete, goal, schedule, jokerDateKey.
+- `BodyMeasurement`: `id, at, weightKg?, waistCm?, bodyFatPercent?, bodyWaterPercent?, muscleKg?, boneKg?, note`.
+- `AppRepository` is the seam for future cloud sync adapters.
+- Android application id `com.daywell.fasting`; `eas.json` has development/preview/production profiles. No EAS build has been run.
+- Web is deployed manually from this machine with `npx expo export --platform web` then `firebase deploy --only hosting`; there is no CI/CD workflow yet. Firebase CLI login is cached locally as `osama.sla@gmail.com`.
+- No Firebase Functions, Firestore, Auth, or other cloud resources are used; the app stays local-first in browser `localStorage` / device SQLite.
+
+## 6. Conventions (i18n, styling, errors, platform differences)
+- UI languages: English, Hebrew, Arabic; Hebrew/Arabic set `direction: rtl` and `row-reverse` rows.
+- Plan descriptions come from `planDescriptionKey(id)` in `src/services/i18n.ts`, not `FastingPlan.description`.
+- All timestamps are epoch milliseconds; streaks use local calendar date keys (`localDateKey`, `shiftDateKey`), DST-safe.
+- Timer state derives from persisted `startedAt` + duration, never from tick counts.
+- Body-measurement inputs are metric (kg/cm/%) regardless of the weight-unit setting; the CSV column is always `weightKg` and converts lb entries.
+- Use `notify` / `confirmAction` from `src/services/feedback.ts`, never `Alert.alert` directly (no-op on react-native-web).
+- Backup payload prefix `DAYWELL_BACKUP_V1`; `parseBackup` validates arrays and backfills `measurements` for older files.
+- Reminders schedule halfway/goal notifications after permission; start toggle is persisted only.
+
+## 7. Verified gotchas (with evidence)
+- Expo SDK 58 requires `+html.tsx` to render `useServerDocumentContext()` nodes (`headNodes`, `bodyNodes`, `htmlAttributes`, `bodyAttributes`); omitting `bodyNodes` produced unstyled SSR HTML with no JS bundle. After fixing, page loaded 11 stylesheets + external script and hydrated.
+- Metro must be restarted with `--clear` after `+html.tsx` edits; mid-reload error seen: `Requiring unknown module "60"`.
+- `Alert.alert` renders nothing on react-native-web; Export CSV on web gave no feedback until `src/services/feedback.ts` used `window.alert`/`window.confirm`.
+- In browser verification, `tools.browse.emulate` is unavailable when the browse extension is offline; used a same-origin iframe sized to 411x891 and 360x740 in the OpenCode browser to verify responsive layout/RTL with zero horizontal overflow.
+- Time-based refs in tests: `jest.mock('expo-clipboard', ...)` (ts-jest hoists it); `src/services/backup.ts` imports `expo-clipboard` at module top.
+- React hook lint error: naming the context action `useJokerDay` made ESLint treat calls inside callbacks as hooks; renamed to `activateJokerDay`.
+- Galaxy S26 target: 6.3" 1080x2340 (~19.5:9), ~411x891 dp at 420 dpi, Android 16 edge-to-edge with punch-hole. App layout verified at 411x891 and 360x740 dp.
+- Firebase Hosting needs static files; `web.output: "server"` produced only `dist/client` assets + `dist/server/_expo/server/render.js` and no `index.html`, so the output was switched to `"static"`. `+html.tsx` (`useServerDocumentContext()`) works with static rendering; the exported HTML carries the CSS/JS bundle tags.
+- First `firebase deploy` to the freshly created `daywell-fasting` project failed with HTTP 403 from `serviceusage.googleapis.com` (`Caller does not have required permission... Propagation of the new permission may take a few minutes`); after ~2 minutes the same command succeeded. The new project also did not appear in `firebase projects:list` until that propagation finished.
+- `gh` CLI is not installed; git push over HTTPS works via Git Credential Manager (`credential.helper=manager`). Set `GIT_TERMINAL_PROMPT=0` to avoid interactive prompts.
+
+## 8. Known issues / cleanup candidates (do not "fix" accidentally)
+- Native Health Connect, barcode/AI food scanning, home screen widgets, and real subscriptions are placeholders/seams only.
+- Scaffold leftovers remain in root `components/`, `constants/`, and `assets/`; don't delete without checking imports.
+- npm install reported moderate dependency advisories; no audit fix applied.
+- Real-device checks still pending: notification permission/delivery, background/force-quit timer restore, native SQLite persistence, clipboard import/export, keyboard/IME behavior, and actual cutout/gesture-bar insets (browser iframes show 0 insets).
+- Measurement weight input is metric kg only (no lb conversion in that form); CSV handles unit conversion.
+- No git history beyond the generated scaffold commit and the Daywell build commit; no CI workflow yet (redeploy is manual). Consider adding GitHub Actions + Firebase service-account secret if automatic deploys are wanted.
+- `.firebaserc`/`firebase.json` contain only the public project id; never commit service-account keys or Firebase CLI tokens.
+
+## 9. Definition of done (checks before claiming success)
+- Run `npm run typecheck`, `npm run lint`, `npm test -- --coverage=false`, `npx expo export --platform web`, `npx expo-doctor`.
+- Check layouts in browser at 411x891 dp and 360x740 dp, including an RTL language.
+- On a real Android device/build, verify status-bar/camera cutout and gesture-bar insets, keyboard behavior, notification permissions, background timer restore, and native storage.
+
+## Current milestone
+- Complete: timer domain, 9 plans (12:12, 14:10, 16:8, 18:6, 20:4, OMAD, 24h, 5:2, custom), Joker Day UI + streak bridge, platform persistence, provider, timer UI, reminders, water/weight check-ins, body measurements + SVG progress chart, fast history edit/delete, onboarding, settings, paywall placeholder, JSON backup + CSV export, meal/calorie logging, recipes, tri-language i18n, Samsung S26 / edge-to-edge safe-area + tab-bar tuning, Android build metadata, README.
+- Last verified: typecheck/lint/tests passed (15 tests); static `expo export --platform web` passed; expo-doctor 20/20; browser layout verified at 411x891 and 360x740 in English and Arabic; pushed to GitHub `main` and deployed to Firebase Hosting `https://daywell-fasting.web.app` (live routes + hydration checked).

@@ -53,7 +53,7 @@ export default function RootLayout() {
 
 function RootLayoutNav() {
   const colorScheme = useColorScheme();
-  const { hydrated, data, isDark } = useApp();
+  const { hydrated, data, isDark, t } = useApp();
   const { initializing, user } = useAuth();
   const segments = useSegments();
 
@@ -69,26 +69,17 @@ function RootLayoutNav() {
     return null;
   }
 
-  // Account is required: while signed out, only the account screen is available.
-  if (!user) {
-    return (
-      <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-        <StatusBar style={isDark ? 'light' : 'dark'} />
-        <Stack>
-          <Stack.Screen name="account" options={{ headerShown: false }} />
-        </Stack>
-      </ThemeProvider>
-    );
-  }
-
+  // Keep route options consistent in both auth states. Stack.Screen configures
+  // a route; omitting it does not exclude that route from Expo Router.
   return (
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
       {/* Keeps status-bar icons readable over the edge-to-edge background on Android. */}
       <StatusBar style={isDark ? 'light' : 'dark'} />
       <Stack>
         <Stack.Screen name="account" options={{ headerShown: false }} />
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="(tabs)" options={{ headerShown: false, title: t('home') }} />
         <Stack.Screen name="onboarding" options={{ headerShown: false }} />
+        <Stack.Screen name="specialOccasion" options={{ title: t('specialOccasion') }} />
         <Stack.Screen name="modal" options={{ presentation: 'modal' }} />
       </Stack>
     </ThemeProvider>

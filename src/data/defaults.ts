@@ -13,6 +13,7 @@ export const DEFAULT_DATA: AppData = {
   settings: { weightUnit: 'kg', notifications: { start: true, halfway: true, goal: true }, theme: 'system', language: 'en' },
   onboardingComplete: false,
   goal: '',
+  fastingExperience: '',
   schedule: '',
   jokerDateKey: null,
 };

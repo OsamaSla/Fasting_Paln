@@ -6,7 +6,7 @@ import { DEFAULT_DATA } from '../data/defaults';
 import { durationForPlan } from '../domain/plans';
 import { createFast, createManualFast, finishFast } from '../domain/timer';
 import { localDateKey } from '../domain/dates';
-import { AppData, BodyMeasurement, DayCheckIn, FastSession, MealEntry, PlanId, WeightEntry, WeightUnit } from '../domain/types';
+import { AppData, BodyMeasurement, DayCheckIn, FastingExperience, FastSession, MealEntry, OnboardingGoal, OnboardingSchedule, PlanId, WeightEntry, WeightUnit } from '../domain/types';
 import { isRTL, Language, translations, TranslationKey } from '../services/i18n';
 import { copyBackup, parseBackup, readBackup } from '../services/backup';
 import { cancelScheduledNotifications, requestNotificationPermission, scheduleFastNotifications } from '../services/notifications';
@@ -40,7 +40,7 @@ interface AppContextValue {
   setWeightUnit: (unit: WeightUnit) => Promise<void>;
   setTheme: (theme: AppData['settings']['theme']) => Promise<void>;
   setReminder: (key: keyof AppData['settings']['notifications'], enabled: boolean) => Promise<void>;
-  completeOnboarding: (goal: string, schedule: string) => Promise<void>;
+  completeOnboarding: (goal: OnboardingGoal, fastingExperience: FastingExperience, schedule: OnboardingSchedule, planId: PlanId) => Promise<void>;
   exportBackup: () => Promise<void>;
   importBackupFromClipboard: () => Promise<boolean>;
   resetLocalData: () => Promise<void>;
@@ -175,8 +175,8 @@ export function AppProvider({ children }: PropsWithChildren) {
     await commit({ ...data, settings: { ...data.settings, notifications: { ...data.settings.notifications, [key]: enabled } } });
   }, [commit, data]);
 
-  const completeOnboarding = useCallback(async (goal: string, schedule: string) => {
-    await commit({ ...data, goal, schedule, onboardingComplete: true });
+  const completeOnboarding = useCallback(async (goal: OnboardingGoal, fastingExperience: FastingExperience, schedule: OnboardingSchedule, planId: PlanId) => {
+    await commit({ ...data, goal, fastingExperience, schedule, selectedPlanId: planId, onboardingComplete: true });
   }, [commit, data]);
 
   const exportBackup = useCallback(async () => {

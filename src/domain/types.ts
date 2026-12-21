@@ -1,6 +1,9 @@
 export type TimerState = 'idle' | 'fasting' | 'eating' | 'completed';
 export type WeightUnit = 'kg' | 'lb';
 export type PlanId = '12-12' | '14-10' | '16-8' | '18-6' | '20-4' | 'omad' | '24-0' | '5-2' | 'custom';
+export type OnboardingGoal = 'general' | 'consistency' | 'mindful' | '';
+export type FastingExperience = 'new' | 'some' | 'experienced' | '';
+export type OnboardingSchedule = 'morning' | 'midday' | 'evening' | '';
 export type MealType = 'breakfast' | 'lunch' | 'dinner' | 'snack';
 
 export interface FastingPlan {
@@ -83,8 +86,9 @@ export interface AppData {
   meals: MealEntry[];
   settings: AppSettings;
   onboardingComplete: boolean;
-  goal: string;
-  schedule: string;
+  goal: OnboardingGoal;
+  fastingExperience: FastingExperience;
+  schedule: OnboardingSchedule;
   jokerDateKey: string | null;
 }
 

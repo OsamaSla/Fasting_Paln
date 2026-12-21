@@ -1,4 +1,4 @@
-import { FastingPlan, PlanId } from './types';
+import { FastingExperience, FastingPlan, PlanId } from './types';
 
 export const PLANS: FastingPlan[] = [
   { id: '12-12', name: '12:12', fastingHours: 12, eatingHours: 12, description: 'A gentle starting rhythm.' },
@@ -13,6 +13,12 @@ export const PLANS: FastingPlan[] = [
 ];
 
 export const DEFAULT_PLAN_ID: PlanId = '16-8';
+
+export function recommendOnboardingPlan(experience: FastingExperience): PlanId {
+  if (experience === 'experienced') return '16-8';
+  if (experience === 'some') return '14-10';
+  return '12-12';
+}
 
 export function getPlan(id: PlanId): FastingPlan {
   return PLANS.find((plan) => plan.id === id) ?? PLANS.find((plan) => plan.id === DEFAULT_PLAN_ID) ?? PLANS[0];

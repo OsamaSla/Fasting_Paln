@@ -2,7 +2,7 @@ import { describe, expect, it, jest } from '@jest/globals';
 import { serializeCsvBackup, parseBackup, serializeBackup } from '../services/backup';
 import { calculateStreak } from '../domain/streaks';
 import { shiftDateKey } from '../domain/dates';
-import { durationForPlan } from '../domain/plans';
+import { durationForPlan, recommendOnboardingPlan } from '../domain/plans';
 import { DEFAULT_DATA } from '../data/defaults';
 import { FastSession } from '../domain/types';
 
@@ -52,6 +52,13 @@ describe('joker day streaks', () => {
 });
 
 describe('fasting plans', () => {
+  it('recommends a conservative daily plan from fasting experience', () => {
+    expect(recommendOnboardingPlan('new')).toBe('12-12');
+    expect(recommendOnboardingPlan('some')).toBe('14-10');
+    expect(recommendOnboardingPlan('experienced')).toBe('16-8');
+    expect(recommendOnboardingPlan('')).toBe('12-12');
+  });
+
   it('derives durations for the expanded plan set', () => {
     expect(durationForPlan('12-12')).toBe(12 * 60 * 60 * 1000);
     expect(durationForPlan('omad')).toBe(23 * 60 * 60 * 1000);
